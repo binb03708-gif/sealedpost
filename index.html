@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SealedPost — What does the chain see about you?</title>
+<meta name="description" content="An interactive simulator that shows what a public chain reveals about your payments — and what AnomaPay's shielded pool seals. No wallet, no funds, 3 minutes.">
+<style>
+:root{--bg:#0b0f1a;--card:#141b2e;--card2:#1a2340;--ink:#eef2ff;--mut:#9fb0d0;--acc:#ffd166;--grn:#3ddc97;--red:#ff6b81;--blu:#6ea8fe;--line:#263259}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--blu)} .wrap{max-width:1060px;margin:auto;padding:20px}
+header{padding:44px 0 8px;text-align:center}.logo{font-size:44px}h1{font-size:clamp(28px,5vw,46px);margin:8px 0}h2{margin:34px 0 8px;font-size:24px}h3{margin:0 0 6px}
+.sub{color:var(--mut);max-width:720px;margin:auto;font-size:17px}.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 12px;color:var(--mut);font-size:13px;margin:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+button{background:var(--acc);color:#1a1400;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:15px}
+button.ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:default}
+button.on{outline:3px solid var(--grn)}select,input[type=text]{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px}
+.feed{font-family:ui-monospace,monospace;font-size:13.5px;min-height:190px}.row{padding:8px 10px;border-bottom:1px dashed var(--line);animation:pop .35s}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.public{color:var(--red)}.sealed{color:var(--grn)}.mut{color:var(--mut);font-size:14px}
+.meter{height:16px;background:var(--card2);border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--grn),var(--acc),var(--red));transition:width .5s}
+.big{font-size:30px;font-weight:800}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:700}
+.p-red{background:#3a1622;color:var(--red)}.p-grn{background:#0f2e22;color:var(--grn)}.p-yel{background:#33290f;color:var(--acc)}
+#crowd{height:150px;position:relative;background:var(--card2);border-radius:12px;overflow:hidden}
+.dot{position:absolute;width:9px;height:9px;border-radius:50%;background:#5b6f9e;transition:all .6s}.dot.me{background:var(--acc);width:13px;height:13px;box-shadow:0 0 12px var(--acc)}
+input[type=range]{width:100%}label{display:block;margin:8px 0}.chk{display:flex;gap:8px;align-items:center}
+pre{background:#0a0e18;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:13px}
+.q{margin:16px 0}.q button{display:block;width:100%;text-align:left;margin:6px 0;background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.q button.right{outline:3px solid var(--grn)}.q button.wrong{outline:3px solid var(--red)}
+footer{color:var(--mut);font-size:13.5px;padding:30px 0 50px;text-align:center}.steps{display:flex;gap:8px;flex-wrap:wrap}.steps button{flex:1;min-width:150px}
+</style></head><body><div class="wrap">
+<header><div class="logo">✉️🔒</div>
+<h1>SealedPost</h1>
+<p class="sub"><b>Every public payment is a postcard. Anyone can read it — forever.</b><br>
+In 3 minutes, live a freelancer's week twice: once on a public chain, once sealed inside
+<a href="https://docs.anoma.net/anoma-pay-introduction">AnomaPay</a>'s shielded pool. See exactly what leaks, what seals, and what still needs care.</p>
+<div><span class="badge">BNB Chain Privacy Hackathon · AnomaPay track</span><span class="badge">No wallet · No funds · Simulation</span><span class="badge">~3 minutes</span></div>
+</header>
+
+<h2>1 · Live the same week, two ways</h2>
+<p class="mut">You are <b>Mina, a freelance designer</b>. Clients pay you in USDT on BNB Chain. Press each day and watch the two “explorer views” — what a stranger with your address can see.</p>
+<div class="steps" id="steps"></div>
+<div class="grid">
+ <div class="card"><h3>📮 Public chain — the postcard <span class="pill p-red" id="pubPill">everything visible</span></h3>
+  <div class="feed" id="pubFeed"><div class="row mut">Nothing yet. Press Day 1 →</div></div>
+  <p class="mut">Balance a stranger can read: <b id="pubBal">0 USDT</b></p></div>
+ <div class="card"><h3>✉️ AnomaPay shielded — the sealed envelope <span class="pill p-grn">middle sealed</span></h3>
+  <div class="feed" id="sealFeed"><div class="row mut">Nothing yet. Press Day 1 →</div></div>
+  <p class="mut">Your private balance (only you see it): <b id="sealBal">0 USDT</b></p></div>
+</div>
+<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><b>🕵️ What a stranger now knows about Mina</b><span id="leakLabel" class="pill p-grn">nothing yet</span></div>
+<div class="meter" style="margin:10px 0"><i id="leakBar" style="width:0%"></i></div><div id="leakText" class="mut">Play the week to fill this in. Notice: the sealed column never adds to it — except at the door (deposit / withdraw), which is exactly the honest limit taught in §3.</div>
+<p><button class="ghost" onclick="resetWeek()">↺ Replay week</button></p></div>
+
+<h2>2 · Privacy is a crowd, not a switch</h2>
+<p class="mut">Inside a shielded pool, your payment hides <i>among other people's</i>. Drag the crowd size: with 3 people it's a lineup; with 3,000 it's a crowd. Your payment is the gold dot.</p>
+<div class="card"><div id="crowd"></div>
+<label>Crowd in the pool: <b id="crowdN">30</b> people <input type="range" id="crowdRange" min="3" max="3000" value="30" step="1"></label>
+<p>Chance a guesser picks <i>your</i> payment: <span class="big" id="guess">3.3%</span> <span id="crowdVerdict" class="pill p-yel">thin crowd — be careful</span></p>
+<p class="mut">Lesson: confidentiality ≠ guaranteed anonymity. Bigger pools, ordinary amounts and patience all help. (Simplified model: 1 ÷ crowd size.)</p></div>
+
+<h2>3 · The door is public: deposit &amp; withdraw correlation</h2>
+<p class="mut">AnomaPay seals the <i>middle</i> of the trip. Entering and leaving are visible. Try to leave without being linked to your entrance:</p>
+<div class="card">
+<label>You deposited: <b>4,321 USDT</b> (public) · You now withdraw:
+<select id="wdAmt"><option value="4321">4,321 USDT — exact same amount</option><option value="4300">4,300 USDT — rounded</option><option value="1000">1,000 USDT — a round slice</option></select></label>
+<label>Wait before withdrawing: <select id="wdWait"><option value="0">10 minutes later</option><option value="1">next day</option><option value="7">a week later</option></select></label>
+<label class="chk"><input type="checkbox" id="wdFresh"> Withdraw to a fresh address never linked to me</label>
+<p><button onclick="corr()">Check my linkability</button></p>
+<p>Linkability risk: <span class="big" id="corrScore">—</span> <span id="corrPill"></span></p><p class="mut" id="corrText">Exact amounts + short gaps + address reuse are how “private” payments get re-identified in practice.</p></div>
+
+<h2>4 · Prove one thing, reveal nothing else</h2>
+<p class="mut">Privacy shouldn't mean “trust me”. Mina must prove income to a landlord — without handing over her whole financial life. Tick only what to disclose; the proof link carries only that.</p>
+<div class="card">
+<label class="chk"><input type="checkbox" class="disc" value="income" checked> “Earned ≥ 3,000 USDT in March” (for the landlord)</label>
+<label class="chk"><input type="checkbox" class="disc" value="client"> Which clients paid her</label>
+<label class="chk"><input type="checkbox" class="disc" value="balance"> Her total balance</label>
+<label class="chk"><input type="checkbox" class="disc" value="donation"> Her donations &amp; gifts</label>
+<p><button onclick="proof()">Generate selective-disclosure proof</button> <button class="ghost" onclick="copyProof()">Copy proof</button></p>
+<pre id="proofOut">Your proof will appear here. (Demo: a readable receipt + checksum — production would use AnomaPay viewing keys / ZK proofs.)</pre></div>
+
+<h2>5 · 60-second privacy audit</h2>
+<div class="card" id="quiz"></div>
+<div class="card" id="scoreCard" style="display:none"><p>Your privacy-understanding score: <span class="big" id="score"></span></p><p class="mut" id="scoreText"></p>
+<p><button onclick="share()">Copy my result to share</button></p></div>
+
+<h2>Words worth knowing</h2>
+<div class="grid">
+<div class="card"><h3>Shielded pool</h3><p class="mut">A shared pot on a public chain. The pot's total is public; who owns what inside is known only to each owner.</p></div>
+<div class="card"><h3>Mint → Transfer → Burn</h3><p class="mut">AnomaPay's rhythm: deposit (mint shielded notes), pay privately inside, withdraw (burn notes back to public tokens).</p></div>
+<div class="card"><h3>Pay Address / payment link</h3><p class="mut">Get paid without posting your wallet address everywhere — share a link over any chat app instead.</p></div>
+<div class="card"><h3>Gas abstraction</h3><p class="mut">Fees can be paid in the asset you're already spending — no separate gas token to top up first.</p></div>
+</div>
+
+<div class="card"><h3>Honest scope</h3><p class="mut">SealedPost is an <b>education &amp; simulation</b> entry for the AnomaPay track (“make onchain privacy easier to use <i>or understand</i>”). It moves no funds, connects no wallet, and claims no SDK integration. Every mechanic above mirrors AnomaPay's documented model — shielded pool, public ramps, selective disclosure — simplified so a non-developer can <i>feel</i> it in 3 minutes. Next step after the hackathon: swap the simulated pool for the Anoma App SDK on BNB Smart Chain and add a “paste a real tx, see its postcard” lens. Learn more: <a href="https://docs.anoma.net/anoma-pay-introduction">AnomaPay docs</a>.</p></div>
+
+<footer>SealedPost · Original work built for the BNB Chain Privacy Hackathon (AnomaPay track) · AI-assisted build, disclosed in README · Not financial advice · Demo data only</footer>
+</div>
+<script>
+const days=[
+ {t:"Day 1 · Client A pays 2,500",pub:"IN  2,500 USDT ← ClientA.eth  (salary visible)",seal:"Deposit 2,500 → shielded pool (door: public)",d:2500,leak:25,know:"one client's pay rate (2,500) and payday"},
+ {t:"Day 2 · Client B pays 1,821",pub:"IN  1,821 USDT ← ClientB.eth  (second rate visible)",seal:"Deposit 1,821 → shielded pool (door: public)",d:1821,leak:45,know:"both clients, both rates — competitors can undercut her"},
+ {t:"Day 3 · Pay editor 800",pub:"OUT 800 USDT → Editor.eth  (her cost structure)",seal:"Shielded transfer ··· (sender, receiver, amount sealed)",d:-800,leak:62,know:"who she hires and what she pays them"},
+ {t:"Day 4 · Donate 150 + gift 200",pub:"OUT 150 → Charity.eth · OUT 200 → Mum.eth",seal:"Two shielded transfers ··· (sealed)",d:-350,leak:78,know:"her causes, her family wallet, her generosity"},
+ {t:"Day 5 · Rent 1,200",pub:"OUT 1,200 → Landlord.eth  (where she lives, rent level)",seal:"Withdraw 1,200 → landlord (door: public)",d:-1200,leak:92,know:"landlord, rent, income, clients, costs, family — her whole financial life"},
+];
+let step=0,bal=0;
+const stepsEl=document.getElementById('steps');
+days.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d.t;b.className='ghost';b.onclick=()=>play(i);b.id='day'+i;stepsEl.appendChild(b)});
+function add(id,txt,cls){const f=document.getElementById(id);if(step===0)f.innerHTML='';const r=document.createElement('div');r.className='row '+cls;r.textContent=txt;f.appendChild(r)}
+function play(i){if(i!==step)return;const d=days[i];bal+=d.d;
+ add('pubFeed','Day '+(i+1)+'  '+d.pub,'public');add('sealFeed','Day '+(i+1)+'  '+d.seal,'sealed');
+ document.getElementById('pubBal').textContent=bal.toLocaleString()+' USDT';
+ document.getElementById('sealBal').textContent=bal.toLocaleString()+' USDT';
+ document.getElementById('leakBar').style.width=d.leak+'%';
+ const l=document.getElementById('leakLabel');l.textContent=d.leak+'% exposed (public column)';
+ l.className='pill '+(d.leak>70?'p-red':d.leak>40?'p-yel':'p-grn');
+ document.getElementById('leakText').textContent='From the public column alone, a stranger now knows: '+d.know+'. From the sealed column they know only that Mina used the pool — the middle stayed hers.';
+ document.getElementById('day'+i).classList.add('on');step++;
+ if(step===days.length)document.getElementById('leakText').textContent+=' That is the whole pitch: same money, same chain — postcard vs sealed envelope.';
+}
+function resetWeek(){step=0;bal=0;['pubFeed','sealFeed'].forEach(id=>document.getElementById(id).innerHTML='<div class="row mut">Nothing yet. Press Day 1 →</div>');
+ document.getElementById('pubBal').textContent='0 USDT';document.getElementById('sealBal').textContent='0 USDT';
+ document.getElementById('leakBar').style.width='0%';document.getElementById('leakLabel').textContent='nothing yet';
+ days.forEach((_,i)=>document.getElementById('day'+i).classList.remove('on'))}
+// crowd
+const crowd=document.getElementById('crowd'),range=document.getElementById('crowdRange');
+function drawCrowd(){const n=+range.value;document.getElementById('crowdN').textContent=n.toLocaleString();
+ const g=100/n;document.getElementById('guess').textContent=(g>=1?g.toFixed(1):g.toFixed(3))+'%';
+ const v=document.getElementById('crowdVerdict');
+ v.textContent=n<50?'thin crowd — be careful':n<500?'a real crowd forming':'lost in the crowd';
+ v.className='pill '+(n<50?'p-red':n<500?'p-yel':'p-grn');
+ const show=Math.min(n,220);crowd.innerHTML='';
+ for(let i=0;i<show;i++){const s=document.createElement('span');s.className='dot'+(i===0?' me':'');
+  s.style.left=(2+Math.random()*94)+'%';s.style.top=(6+Math.random()*86)+'%';crowd.appendChild(s)}}
+range.oninput=drawCrowd;drawCrowd();
+// correlation
+function corr(){let s=10;const amt=+document.getElementById('wdAmt').value,wait=+document.getElementById('wdWait').value,fresh=document.getElementById('wdFresh').checked;
+ if(amt===4321)s+=45;else if(amt===4300)s+=18;else s+=5;
+ s+=wait===0?30:wait===1?12:3; if(!fresh)s+=15; s=Math.min(s,98);
+ document.getElementById('corrScore').textContent=s+'%';
+ const p=document.getElementById('corrPill');p.textContent=s>65?'HIGH — easily linked':s>35?'MEDIUM — plausible link':'LOW — hard to link';
+ p.className='pill '+(s>65?'p-red':s>35?'p-yel':'p-grn');
+ document.getElementById('corrText').textContent=(amt===4321?'Exact-amount matching is the #1 giveaway. ':'Rounded/sliced amounts blend in. ')+(wait===0?'Minutes-later withdrawals scream “same person”. ':'Waiting lets the crowd shuffle. ')+(fresh?'A fresh address breaks the obvious thread.':'Reusing a known address re-links everything.');}
+// proof
+let proofTxt='';
+function proof(){const on=[...document.querySelectorAll('.disc:checked')].map(x=>x.value);
+ const lines={income:'✓ earned ≥ 3,000 USDT in March 2027',client:'✓ clients: Client A, Client B',balance:'✓ total balance: 1,971 USDT',donation:'✓ donations & gifts: 350 USDT'};
+ const body=on.length?on.map(k=>lines[k]).join('\n'):'(nothing disclosed — a perfectly valid choice)';
+ let h=0;for(const c of body)h=(h*31+c.charCodeAt(0))>>>0;
+ proofTxt='SEALEDPOST SELECTIVE-DISCLOSURE PROOF (demo)\nHolder: Mina (shielded account)\nDisclosed:\n'+body+'\nEverything else: sealed — not denied, not confirmed.\nChecksum: sp-'+h.toString(16);
+ document.getElementById('proofOut').textContent=proofTxt}
+function copyProof(){if(!proofTxt)proof();navigator.clipboard&&navigator.clipboard.writeText(proofTxt);alert('Proof copied — paste it anywhere. It reveals only what you ticked.')}
+// quiz
+const quiz=[
+ {q:"On a public chain, who can see your balance and payment history?",o:["Only you","Anyone who knows your address","Only the exchange"],a:1,why:"A public ledger is public — an address is all a stranger needs."},
+ {q:"Inside AnomaPay's shielded pool, what stays public?",o:["Every payment","The pool's total — not who owns what inside","Nothing at all, ever"],a:1,why:"The pot is visible; ownership inside is known only to each owner."},
+ {q:"You deposit 4,321 and withdraw 4,321 ten minutes later. Risk?",o:["None — it's shielded","High — amount + timing link the two doors","Only if you tell someone"],a:1,why:"The middle is sealed; the doors are public. Exact amounts + short gaps re-link them."},
+ {q:"A pool with only 3 users gives you…",o:["Perfect anonymity","A lineup, not a crowd","Extra yield"],a:1,why:"Privacy grows with the crowd. Thin pools need extra care."},
+ {q:"Your landlord wants proof of income. Best move?",o:["Send your wallet address","Selective disclosure: prove income, reveal nothing else","Refuse and lose the flat"],a:1,why:"Prove one fact; keep clients, balance and donations sealed."}];
+let answered=0,correct=0;const qz=document.getElementById('quiz');
+quiz.forEach((item,qi)=>{const d=document.createElement('div');d.className='q';
+ d.innerHTML='<b>'+(qi+1)+'. '+item.q+'</b>';const fb=document.createElement('p');fb.className='mut';
+ item.o.forEach((opt,oi)=>{const b=document.createElement('button');b.textContent=opt;
+  b.onclick=()=>{if(d.dataset.done)return;d.dataset.done=1;answered++;
+   b.className=oi===item.a?'right':'wrong';if(oi===item.a)correct++;
+   fb.textContent=(oi===item.a?'✅ ':'❌ ')+item.why;
+   if(answered===quiz.length){document.getElementById('scoreCard').style.display='block';
+    document.getElementById('score').textContent=correct+' / '+quiz.length;
+    document.getElementById('scoreText').textContent=correct===5?'You think like a privacy native. Now imagine every payment feeling this safe by default.':correct>=3?'Solid instincts — replay §1–§3 and the doors/crowd ideas will stick.':'Perfect starting point: scroll back to §1 and live Mina\'s week — it takes 3 minutes.'}};
+  d.appendChild(b)});d.appendChild(fb);qz.appendChild(d)});
+function share(){const t='I scored '+correct+'/5 on SealedPost — the 3-minute simulator that shows what a public chain reveals about your payments, and what @AnomaPay seals. ✉️🔒 #BNBChain #Privacy';
+ navigator.clipboard&&navigator.clipboard.writeText(t);alert('Copied:\n\n'+t)}
+</script></body></html>
